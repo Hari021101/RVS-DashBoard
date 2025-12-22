@@ -1,124 +1,212 @@
-/* 🌟 Overall Page */
-body {
-  background: #f3f6f9;
-  font-family: "Segoe UI", Tahoma, Geneva, Verdana, sans-serif;
-  padding: 20px;
+/* 🌟 Modern Dashboard Layout */
+.dashboard-container {
+    display: flex;
+    min-height: 100vh;
+    background-color: #f8fafc;
 }
 
-/* 🌟 Container styling */
-.container {
-  background: #ffffff;
-  padding: 20px 25px;
-  border-radius: 12px;
-  box-shadow: 0px 4px 20px rgba(0, 0, 0, 0.08);
-  margin-bottom: 20px; 
-  display: flex;
-  flex-direction: column;
-  justify-content: center;
-}
-.active-chk{
-  display: flex;
-  justify-content: center;
-  align-items: center;
+.main-wrapper {
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+    overflow: hidden;
 }
 
-.active-chk label{
-margin-bottom: 4px;
+.content-area {
+    padding: 0;
+    overflow-y: auto;
+    flex: 1;
 }
 
-/* 🌟 Input fields */
-.form-control {
-  border-radius: 8px;
-  border: 1px solid #c9c9c9;
-  padding: 10px;
-  font-size: 15px;
-  transition: 0.2s ease-in-out;
+/* 🌟 Sidebar Styling */
+.sidebar-panel {
+    width: 280px;
+    background: #1e293b;
+    color: white;
+    transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+    z-index: 1000;
+    position: relative;
 }
 
-.form-control:focus {
-  border-color: #007bff;
-  box-shadow: 0px 0px 5px rgba(0, 123, 255, 0.5);
+.sidebar-panel.collapsed {
+    width: 80px;
 }
 
-/* 🌟 Buttons */
-.btn-primary {
-  background: #007bff;
-  border-radius: 8px;
-  padding: 8px 18px;
-  transition: 0.3s ease;
+.sidebar-content {
+    display: flex;
+    flex-direction: column;
+    height: 100%;
+    padding: 1.5rem 0.75rem;
 }
 
-.btn-primary:hover {
-  background: #005dc0;
+.brand-logo {
+    display: flex;
+    align-items: center;
+    padding: 0 0.75rem;
+    margin-bottom: 2rem;
+    color: white;
 }
 
-.btn-danger {
-  border-radius: 8px;
-  padding: 8px 18px;
-  transition: 0.3s ease;
+.menu-item {
+    display: flex;
+    align-items: center;
+    padding: 0.75rem 1rem;
+    margin-bottom: 0.25rem;
+    border-radius: 12px;
+    cursor: pointer;
+    transition: all 0.2s ease;
+    gap: 12px;
+    color: #94a3b8;
 }
 
-.btn-danger:hover {
-  background: #c40000;
+.menu-item:hover {
+    background: rgba(255, 255, 255, 0.05);
+    color: white;
 }
 
-/* 🌟 Table Styling */
-table {
-  border-radius: 12px;
-  overflow: hidden;
-  margin-top: 20px;
+.menu-item.active {
+    background: #4f46e5;
+    color: white;
+    box-shadow: 0 4px 12px rgba(79, 70, 229, 0.3);
 }
 
-table thead {
-  background: #007bff;
-  color: white;
-  font-size: 15px;
+.menu-icon {
+    font-size: 1.25rem;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    min-width: 24px;
 }
 
-table tbody tr {
-  background: #ffffff;
-  transition: 0.2s;
+/* 🌟 Header Styling */
+.app-header {
+    height: 70px;
+    background: white;
+    border-bottom: 1px solid #e2e8f0;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 0 2rem;
+    flex-shrink: 0;
 }
 
-table tbody tr:hover {
-  background: #f1f7ff;
+/* 🌟 Data Table Card */
+.data-table-card {
+    background: white;
+    border-radius: 16px;
+    border: 1px solid #e2e8f0;
+    box-shadow: 0 1px 3px rgba(0,0,0,0.05);
+    margin-top: 1rem;
+    overflow: hidden;
 }
 
-table td, table th {
-  padding: 14px 12px !important;
-  vertical-align: middle !important;
-  text-align: center;
+.data-table thead {
+    background: #f8fafc;
+    border-bottom: 1px solid #e2e8f0;
 }
 
-/* 🌟 Edit/Delete Buttons Inline */
-td button {
-  width: 80px;
+.data-table th {
+    padding: 1rem 1.5rem !important;
+    text-transform: uppercase;
+    font-size: 0.75rem;
+    font-weight: 700;
+    color: #64748b;
+    border: none !important;
 }
 
-/* 🌟 Checkbox alignment */
-input[type="checkbox"] {
-  transform: scale(1.3);
-  margin-right: 6px;
+.data-table td {
+    padding: 1.25rem 1.5rem !important;
+    vertical-align: middle !important;
+    border-bottom: 1px solid #f1f5f9;
 }
 
-/* 🌟 Modal Styling */
-.modal-content {
-  border-radius: 12px !important;
-  padding: 10px;
+/* 🌟 Status Badges */
+.badge-status {
+    display: inline-flex;
+    align-items: center;
+    padding: 0.35rem 0.75rem;
+    border-radius: 99px;
+    font-size: 0.75rem;
+    font-weight: 600;
+    gap: 6px;
 }
 
-.modal-header {
-  background: #007bff;
-  border-radius: 12px 12px 0 0 !important;
-  color: white;
+.badge-active {
+    background: #ecfdf5;
+    color: #059669;
 }
 
-.modal-title {
-  font-size: 18px;
-  font-weight: 600;
+.badge-inactive {
+    background: #fef2f2;
+    color: #dc2626;
 }
 
-/* 🌟 Modal Inputs */
-.modal-body .form-control {
-  margin-bottom: 10px;
+.badge-dot {
+    width: 6px;
+    height: 6px;
+    border-radius: 50%;
+    background: currentColor;
+}
+
+/* 🌟 Utilities */
+.fade-in {
+    animation: fadeIn 0.4s ease-out;
+}
+
+@keyframes fadeIn {
+    from { opacity: 0; transform: translateY(10px); }
+    to { opacity: 1; transform: translateY(0); }
+}
+
+.text-sm {
+    font-size: 0.875rem;
+}
+
+.bg-purple { background: #f5f3ff; color: #7c3aed; }
+.bg-green { background: #f0fdf4; color: #16a34a; }
+.bg-orange { background: #fff7ed; color: #ea580c; }
+
+
+/*  Modern Search Bar */
+.search-container {
+    width: 250px;
+    border-radius: 50px !important;
+    background: #f1f5f9;
+    padding: 2px 5px;
+    border: 1px solid transparent;
+    transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+}
+
+.search-container:focus-within {
+    background: white;
+    width: 320px;
+    box-shadow: 0 4px 15px rgba(0, 0, 0, 0.05);
+    border-color: #e2e8f0;
+}
+
+.search-icon-wrapper {
+    background: transparent !important;
+    border: none !important;
+    padding-left: 15px !important;
+    color: #94a3b8;
+}
+
+.search-input {
+    background: transparent !important;
+    border: none !important;
+    font-size: 0.9rem !important;
+    color: #334155 !important;
+    padding-left: 10px !important;
+    box-shadow: none !important;
+}
+
+.search-input::placeholder {
+    color: #cbd5e1;
+    font-weight: 500;
+}
+
+.search-container:focus-within .search-icon {
+    color: #4f46e5;
+    transform: scale(1.1);
+    transition: all 0.2s ease;
 }

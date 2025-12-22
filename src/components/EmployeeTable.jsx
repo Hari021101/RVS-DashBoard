@@ -9,7 +9,8 @@ const EmployeeTable = ({ data, handleEdit, handleDelete }) => {
       <Table className="data-table mb-0" hover>
         <thead>
           <tr>
-            <th className="ps-4" style={{ width: '35%' }}>Employee Profile</th>
+             <th className="ps-4" style={{ width: '35%' }}>Employee Profile</th>
+            <th style={{ width: '20%' }}>Department</th>
             <th className="text-center">Age</th>
             <th className="text-center">Current Status</th>
             <th className="text-end pe-4">Actions</th>
@@ -34,6 +35,11 @@ const EmployeeTable = ({ data, handleEdit, handleDelete }) => {
                       <div className="text-muted small">ID: #{item.id}</div>
                     </div>
                   </div>
+                </td>
+                <td>
+                  <span className="text-secondary fw-medium small bg-light px-2 py-1 rounded border">
+                    {item.department || 'Unassigned'}
+                  </span>
                 </td>
                 <td className="text-center">
                   <span className="text-dark fw-medium">{item.age}</span>
@@ -68,7 +74,7 @@ const EmployeeTable = ({ data, handleEdit, handleDelete }) => {
             ))
           ) : (
             <tr>
-              <td colSpan="4" className="text-center py-5 text-muted">
+              <td colSpan="5" className="text-center py-5 text-muted">
                 <div className="py-4">
                    <p className="mb-0">No employees found in the directory.</p>
                 </div>

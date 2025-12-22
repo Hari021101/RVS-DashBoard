@@ -1,11 +1,12 @@
 import React, { useState, useEffect } from 'react';
 import { Button, Row, Col, Card } from 'react-bootstrap';
-import { FaUser, FaHashtag, FaCheckCircle, FaTimesCircle, FaArrowLeft, FaSave } from 'react-icons/fa';
+import { FaUser, FaHashtag, FaCheckCircle, FaTimesCircle, FaArrowLeft, FaSave, FaBuilding } from 'react-icons/fa';
 
-const EmployeeForm = ({ handleCancel, handleSave, employee, title }) => {
+const EmployeeForm = ({ handleCancel, handleSave, employee, title, departments = [] }) => {
   const [formData, setFormData] = useState({
     name: '',
     age: '',
+    department: '',
     isActive: 0
   });
 
@@ -14,10 +15,11 @@ const EmployeeForm = ({ handleCancel, handleSave, employee, title }) => {
       setFormData({
         name: employee.name || '',
         age: employee.age || '',
+        department: employee.department || '',
         isActive: employee.isActive || 0
       });
     } else {
-      setFormData({ name: '', age: '', isActive: 0 });
+      setFormData({ name: '', age: '', department: '', isActive: 0 });
     }
   }, [employee]);
 
@@ -53,7 +55,7 @@ const EmployeeForm = ({ handleCancel, handleSave, employee, title }) => {
             <div className="p-4 p-md-5 bg-white">
                 <form onSubmit={handleSubmit}>
                     <Row className="gy-4">
-                        <Col md={12}>
+                        <Col md={6}>
                             <label className="form-label-modern mb-2">Full Name</label>
                             <div className="input-group-modern">
                                 <FaUser className="text-secondary opacity-50" />
@@ -89,11 +91,30 @@ const EmployeeForm = ({ handleCancel, handleSave, employee, title }) => {
                         </Col>
 
                         <Col md={6}>
+                            <label className="form-label-modern mb-2">Department</label>
+                            <div className="input-group-modern">
+                                <FaBuilding className="text-secondary opacity-50" />
+                                <select 
+                                    name="department"
+                                    value={formData.department}
+                                    onChange={handleChange}
+                                    className="input-modern ms-2 bg-transparent border-0"
+                                    style={{ width: '100%', outline: 'none' }}
+                                    required
+                                >
+                                    <option value="" disabled>Select Department</option>
+                                    {departments.map(dept => (
+                                        <option key={dept} value={dept}>{dept}</option>
+                                    ))}
+                                </select>
+                            </div>
+                        </Col>
+
+                        <Col md={6}>
                             <label className="form-label-modern mb-2">Account Status</label>
                             <div 
                                 className={`toggle-switch-container ${formData.isActive ? 'active' : ''}`}
                                 onClick={handleToggle}
-                                style={{ height: '54px' }} // Match input height
                             >
                                 <div className="d-flex align-items-center gap-3">
                                     {formData.isActive ? 

@@ -1,7 +1,21 @@
 import axios from "axios";
 import { mockEmployees } from "./mockData";
 
-const API_URL = process.env.REACT_APP_API_URL || "https://localhost:7071/api/Employee";
+const API_URL = import.meta.env.VITE_API_URL || "https://127.0.0.1:7071/api/Employee";
+
+// Add a request interceptor for debugging
+axios.interceptors.request.use(request => {
+  console.log('Starting Request', request.method, request.url);
+  return request;
+});
+
+axios.interceptors.response.use(
+  response => response,
+  error => {
+    console.error('API Error:', error.response || error.message);
+    return Promise.reject(error);
+  }
+);
 
 // TOGGLE THIS TO FALSE WHEN YOUR BACKEND IS RUNNING
 const USE_MOCK_DATA = false;

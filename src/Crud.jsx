@@ -11,10 +11,16 @@ import Sidebar from "./components/Sidebar";
 import Header from "./components/Header";
 import Login from "./components/Login";
 import EmployeeForm from "./components/EmployeeForm";
-import DepartmentList from "./components/DepartmentList";
+import DashboardView from "./components/DashboardView";
+import ProfileView from "./components/ProfileView";
+
+import DepartmentList from "./components/DepartmentList"; 
+import DeleteConfirmationModal from "./components/DeleteConfirmationModal";
 import Settings from "./components/Settings";
 import StatsCard from "./components/StatsCard";
 import "./Crud.css";
+
+const DEPARTMENTS = ["Developer", "Human Resource", "Finance", "Marketing", "Management"];
 
 const Crud = () => {
   const [isAuthenticated, setIsAuthenticated] = useState(false);
@@ -25,17 +31,32 @@ const Crud = () => {
   const [isSidebarOpen, setIsSidebarOpen] = useState(true);
   const [view, setView] = useState('employees'); 
   const [searchTerm, setSearchTerm] = useState('');
+  const [deptFilter, setDeptFilter] = useState(null);
+  
+  // Delete Modal State
+  const [showDeleteModal, setShowDeleteModal] = useState(false);
+  const [employeeToDelete, setEmployeeToDelete] = useState(null);
+
+  // Departments list (consistent source of truth)
+  const departments = DEPARTMENTS;
 
   // Derived stats
   const totalEmployees = employees.length;
   const activeEmployees = employees.filter(e => e.isActive).length;
   const inactiveEmployees = totalEmployees - activeEmployees;
 
+  const deptCounts = departments.reduce((acc, dept) => {
+    acc[dept] = employees.filter(e => e.department === dept).length;
+    return acc;
+  }, {});
+
   // Filtered Data
-  const filteredEmployees = employees.filter(employee => 
-    employee.name.toLowerCase().includes(searchTerm.toLowerCase()) ||
-    employee.age.toString().includes(searchTerm)
-  );
+  const filteredEmployees = employees.filter(employee => {
+    const matchesSearch = employee.name.toLowerCase().includes(searchTerm.toLowerCase()) ||
+                         employee.age.toString().includes(searchTerm);
+    const matchesDept = deptFilter ? employee.department === deptFilter : true;
+    return matchesSearch && matchesDept;
+  });
 
   useEffect(() => {
     if (isAuthenticated) {
@@ -49,7 +70,12 @@ const Crud = () => {
       const result = await EmployeeService.getAllEmployees();
       setEmployees(result.data);
     } catch (error) {
-      toast.error("Failed to fetch data: " + error.message);
+      console.error("Fetch Error:", error);
+      if (error.code === 'ERR_NETWORK' || error.message === 'Network Error') {
+         toast.error("Backend Unreachable: The Vite proxy could not connect to https://127.0.0.1:7071. Please ensure your backend is running.", { position: "top-center" });
+      } else {
+        toast.error("Failed to fetch data: " + error.message);
+      }
     } finally {
       setLoading(false);
     }
@@ -69,6 +95,17 @@ const Crud = () => {
     setModalType("add");
     setCurrentEmployee(null);
     setView('add-employee');
+  };
+
+  const handleTabChange = (tabId) => {
+    if (tabId.startsWith('dept-')) {
+        const dept = tabId.replace('dept-', '');
+        setDeptFilter(dept);
+        setView('employees');
+    } else {
+        setDeptFilter(null);
+        setView(tabId);
+    }
   };
 
   const handleEditOpen = async (id) => {
@@ -105,15 +142,29 @@ const Crud = () => {
     }
   };
 
-  const handleDelete = async (id) => {
-    if (window.confirm("Are you sure? This action cannot be undone.")) {
-      try {
-        await EmployeeService.deleteEmployee(id);
-        toast.success("Employee retired successfully.");
-        fetchEmployees();
-      } catch (error) {
-        toast.error("Failed to delete record.");
+  const handleDelete = (id) => {
+    const emp = employees.find(e => e.id === id);
+    setEmployeeToDelete({ id, name: emp?.name || 'Unknown Employee' });
+    setShowDeleteModal(true);
+  };
+
+  const confirmDelete = async () => {
+    if (!employeeToDelete) return;
+
+    try {
+      await EmployeeService.deleteEmployee(employeeToDelete.id);
+      toast.success("Employee retired successfully.");
+      fetchEmployees();
+    } catch (error) {
+      console.error("Delete Error:", error);
+      if (error.code === 'ERR_NETWORK' || error.message === 'Network Error') {
+         toast.error("Backend Unreachable: The Vite proxy could not connect to https://127.0.0.1:7071.", { position: "top-center" });
+      } else {
+         toast.error("Failed to delete record: " + (error.response?.data?.message || error.message));
       }
+    } finally {
+      setShowDeleteModal(false);
+      setEmployeeToDelete(null);
     }
   };
 
@@ -121,9 +172,8 @@ const Crud = () => {
       switch (view) {
           case 'dashboard':
               return (
-                <div className="p-4 p-md-5">
-                    <h4 className="fw-bold text-dark mb-4">Dashboard Overview</h4>
-                    <Row className="mb-4 g-4">
+                <div className="pb-5">
+                    <Row className="mb-4 g-4 px-4 px-md-5 pt-4">
                         <Col md={4}>
                         <StatsCard 
                             title="Total Workforce" 
@@ -149,13 +199,17 @@ const Crud = () => {
                         />
                         </Col>
                     </Row>
-                    <div className="p-5 text-center bg-white rounded-4 border border-1">
-                        <div className="text-muted">Chart and Analytics Placeholder</div>
-                    </div>
+                    <DashboardView employees={employees} departments={DEPARTMENTS} />
                 </div>
               );
           case 'departments':
-              return <DepartmentList />;
+              return (
+                <DepartmentList 
+                    employees={employees} 
+                    departments={departments} 
+                    onDepartmentClick={(dept) => handleTabChange(`dept-${dept}`)}
+                />
+              );
           case 'settings':
             return <Settings />;
           case 'add-employee':
@@ -166,11 +220,14 @@ const Crud = () => {
                     employee={currentEmployee}
                     handleSave={handleSave}
                     handleCancel={() => setView('employees')}
+                    departments={departments}
                   />
               );
           case 'logout':
                handleLogout();
                return null;
+          case 'profile':
+              return <ProfileView />;
           case 'employees':
           default:
               return (
@@ -206,31 +263,21 @@ const Crud = () => {
                     {/* Actions Row */}
                     <div className="d-flex justify-content-between align-items-end mb-4">
                         <div>
-                            <h4 className="fw-bold text-dark mb-1">Employee Directory</h4>
-                            <p className="text-secondary mb-0 text-sm">Manage your team members and their account permissions.</p>
+                            <h4 className="fw-bold text-dark mb-1">
+                                {deptFilter ? `${deptFilter} Team` : 'Employee Directory'}
+                            </h4>
+                            <p className="text-secondary mb-0 text-sm">
+                                {deptFilter ? `Viewing all members of the ${deptFilter} department.` : 'Manage your team members and their account permissions.'}
+                            </p>
                         </div>
-                        <div className="d-flex gap-3">
-                            <InputGroup style={{ width: '250px' }}>
-                                <InputGroup.Text className="bg-white border-end-0">
-                                    <FaSearch className="text-secondary" />
-                                </InputGroup.Text>
-                                <Form.Control 
-                                    placeholder="Search employees..."
-                                    className="border-start-0 ps-0 text-sm"
-                                    value={searchTerm}
-                                    onChange={(e) => setSearchTerm(e.target.value)}
-                                    style={{ fontSize: '0.9rem' }}
-                                />
-                            </InputGroup>
-                            <Button 
-                                variant="primary"
-                                className="d-flex align-items-center gap-2 px-4 py-2 shadow-sm"
-                                style={{ backgroundColor: '#4f46e5', borderColor: '#4f46e5' }}
-                                onClick={handleAddOpen}
-                            >
-                                <FaPlus size={14} /> Add Employee
-                            </Button>
-                        </div>
+                        <Button 
+                            variant="primary"
+                            className="d-flex align-items-center gap-2 px-4 py-2 shadow-sm"
+                            style={{ backgroundColor: '#4f46e5', borderColor: '#4f46e5' }}
+                            onClick={handleAddOpen}
+                        >
+                            <FaPlus size={14} /> Add Employee
+                        </Button>
                     </div>
 
                     {/* Main Table Card */}
@@ -257,10 +304,7 @@ const Crud = () => {
 
   if (!isAuthenticated) {
       return (
-        <>
-            <ToastContainer position="top-right" autoClose={3000} />
-            <Login onLogin={handleLogin} />
-        </>
+        <Login onLogin={handleLogin} />
       );
   }
 
@@ -269,18 +313,30 @@ const Crud = () => {
       <Sidebar 
         isOpen={isSidebarOpen} 
         toggleSidebar={() => setIsSidebarOpen(!isSidebarOpen)} 
-        activeTab={view === 'add-employee' || view === 'edit-employee' ? 'employees' : view}
-        onTabChange={setView}
+        activeTab={deptFilter ? `dept-${deptFilter}` : (view === 'add-employee' || view === 'edit-employee' ? 'employees' : view)}
+        onTabChange={handleTabChange}
+        departments={departments}
+        deptCounts={deptCounts}
       />
       
       <div className="main-wrapper">
-        <Header />
+        <Header 
+            searchTerm={searchTerm} 
+            setSearchTerm={setSearchTerm} 
+            onProfileClick={() => setView('profile')}
+        />
         
         <div className="content-area">
            <ToastContainer position="top-center" autoClose={3000} theme="colored" />
            {renderContent()}
         </div>
       </div>
+      <DeleteConfirmationModal 
+        show={showDeleteModal}
+        handleClose={() => setShowDeleteModal(false)}
+        handleConfirm={confirmDelete}
+        employeeName={employeeToDelete?.name}
+      />
     </div>
   );
 };

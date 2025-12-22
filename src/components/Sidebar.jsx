@@ -1,7 +1,7 @@
 import React from 'react';
 import { FaLayerGroup, FaUsers, FaCog, FaChartBar, FaSignOutAlt, FaLeaf, FaBars } from 'react-icons/fa';
 
-const Sidebar = ({ isOpen, toggleSidebar, activeTab, onTabChange }) => {
+const Sidebar = ({ isOpen, toggleSidebar, activeTab, onTabChange, departments = [], deptCounts = {} }) => {
     const menuItems = [
         { id: 'employees', icon: <FaUsers />, label: 'Employees' },
         { id: 'dashboard', icon: <FaChartBar />, label: 'Dashboard' },
@@ -55,10 +55,12 @@ const Sidebar = ({ isOpen, toggleSidebar, activeTab, onTabChange }) => {
                             </span>
                         </div>
                     ))}
+
+
                 </div>
 
                 <div style={{ marginTop: 'auto', paddingTop: '2rem', width: '100%' }}>
-                    <div className="menu-item">
+                    <div className="menu-item" onClick={() => onTabChange('logout')}>
                         <div className="menu-icon"><FaSignOutAlt /></div>
                         <span style={{ opacity: isOpen ? 1 : 0, display: isOpen ? 'block' : 'none' }}>Logout</span>
                     </div>

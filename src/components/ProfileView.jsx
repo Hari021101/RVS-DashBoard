@@ -4,7 +4,7 @@ import { FaCamera, FaEnvelope, FaPhone, FaMapMarkerAlt, FaGlobe, FaShieldAlt } f
 import UserService from '../services/userService';
 import { toast } from 'react-toastify';
 
-const ProfileView = () => {
+const ProfileView = ({ onProfileUpdate }) => {
     const [activeTab, setActiveTab] = useState('overview');
     const [loading, setLoading] = useState(true);
     const [saving, setSaving] = useState(false);
@@ -41,6 +41,9 @@ const ProfileView = () => {
         try {
             await UserService.updateProfile(profileData);
             toast.success("Profile updated successfully!");
+            if (onProfileUpdate) {
+                onProfileUpdate();
+            }
         } catch (error) {
             console.error("Error updating profile:", error);
             toast.error("Failed to update profile.");
@@ -70,9 +73,9 @@ const ProfileView = () => {
                         <Card className="border-0 shadow-sm rounded-4 overflow-hidden">
                             <Card.Body className="text-center p-4">
                                 <div className="position-relative d-inline-block mb-3">
-                                    <div className="rounded-circle bg-white p-2 shadow-sm d-inline-flex">
-                                        <div className="rounded-circle bg-light d-flex align-items-center justify-content-center" style={{ width: '120px', height: '120px' }}>
-                                            <span className="display-4 text-primary fw-bold">
+                                    <div className="profile-large-avatar d-inline-flex mb-3">
+                                        <div className="d-flex align-items-center justify-content-center w-100 h-100">
+                                            <span className="display-4 fw-bold">
                                                 {profileData.name ? profileData.name.charAt(0).toUpperCase() : 'U'}
                                             </span>
                                         </div>

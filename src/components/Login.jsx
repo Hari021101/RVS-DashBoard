@@ -2,7 +2,7 @@ import React, { useState } from 'react';
 import './login.css';
 import { FaUser, FaLock, FaLeaf, FaArrowRight } from 'react-icons/fa';
 
-const Login = ({ onLogin }) => {
+const Login = ({ onLogin, role = 'admin', onBack }) => {
   const [username, setUsername] = useState('');
   const [password, setPassword] = useState('');
   const [loading, setLoading] = useState(false);
@@ -12,12 +12,19 @@ const Login = ({ onLogin }) => {
     e.preventDefault();
     setError('');
     
-    if(username === 'Admin' && password === 'Admin123') {
+    let isValid = false;
+    
+    if (role === 'admin') {
+        isValid = username === 'Admin' && password === 'Admin123';
+    } else if (role === 'user') {
+        isValid = username === 'User' && password === 'User123';
+    }
+    
+    if (isValid) {
         setLoading(true);
-        // Simulate network request for effect
         setTimeout(() => {
             setLoading(false);
-            onLogin();
+            onLogin(role);
         }, 800);
     } else {
         setError('Invalid credentials. Please try again.');
@@ -31,8 +38,17 @@ const Login = ({ onLogin }) => {
                 <div className="login-logo">
                     <FaLeaf />
                 </div>
-                <h2>Welcome Back</h2>
-                <p>Sign in to your dashboard</p>
+                <h2>{role === 'admin' ? 'Admin Portal' : 'User Portal'}</h2>
+                <p>{role === 'admin' ? 'Sign in to manage the system' : 'Sign in to your account'}</p>
+                {onBack && (
+                    <button 
+                        onClick={onBack}
+                        className="btn btn-link text-white-50 p-0 mt-2"
+                        style={{ fontSize: '0.85rem', textDecoration: 'none' }}
+                    >
+                        ← Back to role selection
+                    </button>
+                )}
             </div>
 
             {error && (

@@ -1,10 +1,11 @@
 import React, { useState, useEffect } from "react";
 import axios from "axios";
-import { Row, Col, Button, Form, InputGroup } from "react-bootstrap";
+import { Row, Col, Button, Form, InputGroup, Dropdown } from "react-bootstrap";
 import { ToastContainer, toast } from "react-toastify";
 import "react-toastify/dist/ReactToastify.css";
 import { FaPlus, FaUsers, FaUserCheck, FaUserTimes, FaSearch } from "react-icons/fa";
 
+import UserService from "./services/userService";
 import EmployeeService from "./services/employeeService";
 import EmployeeTable from "./components/EmployeeTable";
 import Sidebar from "./components/Sidebar";
@@ -13,17 +14,26 @@ import Login from "./components/Login";
 import EmployeeForm from "./components/EmployeeForm";
 import DashboardView from "./components/DashboardView";
 import ProfileView from "./components/ProfileView";
+import RoleSelection from "./components/RoleSelection";
 
 import DepartmentList from "./components/DepartmentList"; 
 import DeleteConfirmationModal from "./components/DeleteConfirmationModal";
 import Settings from "./components/Settings";
+
 import StatsCard from "./components/StatsCard";
+import DepartmentChart from "./components/charts/DepartmentChart";
+import GrowthChart from "./components/charts/GrowthChart";
+import Pagination from "./components/Pagination";
+import { exportToCSV, exportToExcel } from "./utils/exportUtils";
 import "./Crud.css";
 
 const DEPARTMENTS = ["Developer", "Human Resource", "Finance", "Marketing", "Management"];
 
 const Crud = () => {
   const [isAuthenticated, setIsAuthenticated] = useState(false);
+  const [loginStep, setLoginStep] = useState('role-selection'); // 'role-selection' | 'login'
+  const [selectedRole, setSelectedRole] = useState(null); // 'admin' | 'user'
+  const [userRole, setUserRole] = useState(null); // Store authenticated user's role
   const [employees, setEmployees] = useState([]);
   const [modalType, setModalType] = useState("add"); 
   const [currentEmployee, setCurrentEmployee] = useState(null);
@@ -32,6 +42,17 @@ const Crud = () => {
   const [view, setView] = useState('employees'); 
   const [searchTerm, setSearchTerm] = useState('');
   const [deptFilter, setDeptFilter] = useState(null);
+  
+  // Pagination State
+  const [currentPage, setCurrentPage] = useState(1);
+  const [itemsPerPage] = useState(10);
+  
+  const [darkMode, setDarkMode] = useState(() => {
+      return localStorage.getItem('theme') === 'dark';
+  });
+  
+  // User Profile State
+  const [userProfile, setUserProfile] = useState(null);
   
   // Delete Modal State
   const [showDeleteModal, setShowDeleteModal] = useState(false);
@@ -50,6 +71,12 @@ const Crud = () => {
     return acc;
   }, {});
 
+  // Chart Data Preparation
+  const deptChartData = Object.keys(deptCounts).map(dept => ({
+    name: dept,
+    value: deptCounts[dept]
+  })).filter(item => item.value > 0);
+
   // Filtered Data
   const filteredEmployees = employees.filter(employee => {
     const matchesSearch = employee.name.toLowerCase().includes(searchTerm.toLowerCase()) ||
@@ -57,12 +84,92 @@ const Crud = () => {
     const matchesDept = deptFilter ? employee.department === deptFilter : true;
     return matchesSearch && matchesDept;
   });
+  
+  // Pagination Logic
+  const totalPages = Math.ceil(filteredEmployees.length / itemsPerPage);
+  const indexOfLastItem = currentPage * itemsPerPage;
+  const indexOfFirstItem = indexOfLastItem - itemsPerPage;
+  const paginatedEmployees = filteredEmployees.slice(indexOfFirstItem, indexOfLastItem);
+  
+  // Reset to page 1 when filters change
+  useEffect(() => {
+    setCurrentPage(1);
+  }, [searchTerm, deptFilter]);
+
+  // Apply theme effect
+  useEffect(() => {
+      if (darkMode) {
+          document.body.classList.add('dark-mode');
+          localStorage.setItem('theme', 'dark');
+      } else {
+          document.body.classList.remove('dark-mode');
+          localStorage.setItem('theme', 'light');
+      }
+  }, [darkMode]);
+
+  const toggleTheme = () => setDarkMode(!darkMode);
 
   useEffect(() => {
-    if (isAuthenticated) {
+    // Check for existing session
+    const checkSession = () => {
+        const loginTime = localStorage.getItem('loginTime');
+        const SESSION_DURATION = 60 * 60 * 1000; // 1 hour
+
+        if (loginTime && (Date.now() - parseInt(loginTime)) < SESSION_DURATION) {
+            const savedRole = localStorage.getItem('userRole');
+            setUserRole(savedRole || 'admin');
+            setIsAuthenticated(true);
+        } else {
+            // Session expired
+            localStorage.removeItem('loginTime');
+            setIsAuthenticated(false);
+        }
+    };
+    
+    checkSession();
+  }, []);
+
+  useEffect(() => {
+    if (isAuthenticated && userRole) {
         fetchEmployees();
+        fetchUserProfile();
     }
-  }, [isAuthenticated]);
+  }, [isAuthenticated, userRole]);
+
+  const fetchUserProfile = async () => {
+    try {
+        // If User role, use mock data instead of backend
+        if (userRole === 'user') {
+            setUserProfile({
+                name: 'User Account',
+                email: 'user@rvsdashboard.com',
+                phone: '+1 (555) 987-6543',
+                jobTitle: 'Employee',
+                department: 'General',
+                dateOfBirth: '1995-06-15',
+                address: '456 User Street, City, State 54321'
+            });
+        } else {
+            // Admin role - fetch from backend
+            const response = await UserService.getProfile();
+            setUserProfile(response.data);
+        }
+    } catch (error) {
+        console.error("Failed to fetch user profile:", error);
+        // Fallback for User if backend fails
+        if (userRole === 'user') {
+            setUserProfile({
+                name: 'User Account',
+                email: 'user@rvsdashboard.com',
+                phone: '+1 (555) 987-6543',
+                jobTitle: 'Employee',
+                department: 'General',
+                dateOfBirth: '1995-06-15',
+                address: '456 User Street, City, State 54321'
+            });
+        }
+    }
+  };
 
   const fetchEmployees = async () => {
     setLoading(true);
@@ -81,13 +188,21 @@ const Crud = () => {
     }
   };
 
-  const handleLogin = () => {
+  const handleLogin = (role) => {
+      localStorage.setItem('loginTime', Date.now().toString());
+      localStorage.setItem('userRole', role);
+      setUserRole(role);
       setIsAuthenticated(true);
-      toast.success("Welcome back!", { position: "top-center" });
+      toast.success(`Welcome ${role === 'admin' ? 'Admin' : 'User'}!`, { position: "top-center" });
   };
 
   const handleLogout = () => {
+      localStorage.removeItem('loginTime');
+      localStorage.removeItem('userRole');
       setIsAuthenticated(false);
+      setUserRole(null);
+      setLoginStep('role-selection');
+      setSelectedRole(null);
       setView('employees'); 
   };
 
@@ -199,6 +314,17 @@ const Crud = () => {
                         />
                         </Col>
                     </Row>
+
+                    {/* Charts Row */}
+                    <Row className="mb-4 g-4 px-4 px-md-5">
+                        <Col lg={4}>
+                            <DepartmentChart data={deptChartData} darkMode={darkMode} />
+                        </Col>
+                        <Col lg={8}>
+                            <GrowthChart employees={employees} darkMode={darkMode} />
+                        </Col>
+                    </Row>
+
                     <DashboardView employees={employees} departments={DEPARTMENTS} />
                 </div>
               );
@@ -211,7 +337,7 @@ const Crud = () => {
                 />
               );
           case 'settings':
-            return <Settings />;
+            return <Settings darkMode={darkMode} toggleTheme={toggleTheme} />;
           case 'add-employee':
           case 'edit-employee':
               return (
@@ -227,7 +353,7 @@ const Crud = () => {
                handleLogout();
                return null;
           case 'profile':
-              return <ProfileView />;
+              return <ProfileView onProfileUpdate={fetchUserProfile} />;
           case 'employees':
           default:
               return (
@@ -270,14 +396,36 @@ const Crud = () => {
                                 {deptFilter ? `Viewing all members of the ${deptFilter} department.` : 'Manage your team members and their account permissions.'}
                             </p>
                         </div>
-                        <Button 
-                            variant="primary"
-                            className="d-flex align-items-center gap-2 px-4 py-2 shadow-sm"
-                            style={{ backgroundColor: '#4f46e5', borderColor: '#4f46e5' }}
-                            onClick={handleAddOpen}
-                        >
-                            <FaPlus size={14} /> Add Employee
-                        </Button>
+                        <div className="d-flex gap-2">
+                            {/* Export Dropdown - Admin Only */}
+                            {userRole === 'admin' && (
+                                <Dropdown>
+                                    <Dropdown.Toggle variant="outline-primary" className="px-4 py-2">
+                                        Export Data
+                                    </Dropdown.Toggle>
+                                    <Dropdown.Menu>
+                                        <Dropdown.Item onClick={() => exportToCSV(filteredEmployees, 'employees')}>
+                                            📄 Export as CSV
+                                        </Dropdown.Item>
+                                        <Dropdown.Item onClick={() => exportToExcel(filteredEmployees, 'employees')}>
+                                            📊 Export as Excel
+                                        </Dropdown.Item>
+                                    </Dropdown.Menu>
+                                </Dropdown>
+                            )}
+                            
+                            {/* Add Employee - Admin Only */}
+                            {userRole === 'admin' && (
+                                <Button 
+                                    variant="primary"
+                                    className="d-flex align-items-center gap-2 px-4 py-2 shadow-sm"
+                                    style={{ backgroundColor: '#4f46e5', borderColor: '#4f46e5' }}
+                                    onClick={handleAddOpen}
+                                >
+                                    <FaPlus size={14} /> Add Employee
+                                </Button>
+                            )}
+                        </div>
                     </div>
 
                     {/* Main Table Card */}
@@ -291,9 +439,22 @@ const Crud = () => {
                             </div>
                         ) : (
                             <EmployeeTable 
-                            data={filteredEmployees} 
+                            data={paginatedEmployees} 
                             handleEdit={handleEditOpen} 
-                            handleDelete={handleDelete} 
+                            handleDelete={handleDelete}
+                            isAdmin={userRole === 'admin'}
+                            />
+                        )}
+                        
+                        {/* Pagination */}
+                        {!loading && filteredEmployees.length > 0 && (
+                            <Pagination
+                                currentPage={currentPage}
+                                totalPages={totalPages}
+                                totalItems={filteredEmployees.length}
+                                itemsPerPage={itemsPerPage}
+                                onPageChange={setCurrentPage}
+                                darkMode={darkMode}
                             />
                         )}
                     </div>
@@ -303,9 +464,27 @@ const Crud = () => {
   };
 
   if (!isAuthenticated) {
-      return (
-        <Login onLogin={handleLogin} />
-      );
+      if (loginStep === 'role-selection') {
+          return (
+              <RoleSelection 
+                  onRoleSelect={(role) => {
+                      setSelectedRole(role);
+                      setLoginStep('login');
+                  }}
+              />
+          );
+      } else {
+          return (
+              <Login 
+                  role={selectedRole}
+                  onLogin={handleLogin}
+                  onBack={() => {
+                      setLoginStep('role-selection');
+                      setSelectedRole(null);
+                  }}
+              />
+          );
+      }
   }
 
   return (
@@ -324,6 +503,7 @@ const Crud = () => {
             searchTerm={searchTerm} 
             setSearchTerm={setSearchTerm} 
             onProfileClick={() => setView('profile')}
+            userProfile={userProfile}
         />
         
         <div className="content-area">
@@ -336,6 +516,7 @@ const Crud = () => {
         handleClose={() => setShowDeleteModal(false)}
         handleConfirm={confirmDelete}
         employeeName={employeeToDelete?.name}
+        darkMode={darkMode}
       />
     </div>
   );

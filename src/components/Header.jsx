@@ -2,7 +2,7 @@ import React, { useState } from 'react';
 import { FaBell, FaSearch, FaUserCircle, FaInfoCircle, FaFileAlt } from 'react-icons/fa';
 import { Form, InputGroup, OverlayTrigger, Popover } from 'react-bootstrap';
 
-const Header = ({ searchTerm, setSearchTerm, onProfileClick }) => {
+const Header = ({ searchTerm, setSearchTerm, onProfileClick, userProfile }) => {
     const [showSearch, setShowSearch] = useState(false);
 
     const notifications = [
@@ -89,11 +89,15 @@ const Header = ({ searchTerm, setSearchTerm, onProfileClick }) => {
                     style={{ cursor: 'pointer' }}
                 >
                     <div className="d-none d-lg-block text-end">
-                        <div className="fw-bold text-dark" style={{ fontSize: '0.9rem' }}>Admin User</div>
-                        <div className="text-muted" style={{ fontSize: '0.75rem' }}>HR Manager</div>
+                        <div className="fw-bold text-dark" style={{ fontSize: '0.9rem' }}>
+                            {userProfile?.name || 'Admin User'}
+                        </div>
+                        <div className="text-muted" style={{ fontSize: '0.75rem' }}>
+                            {userProfile?.jobTitle || 'HR Manager'}
+                        </div>
                     </div>
-                    <div className="bg-light rounded-circle d-flex align-items-center justify-content-center" style={{ width: '40px', height: '40px' }}>
-                        <FaUserCircle size={24} className="text-primary" />
+                    <div className="avatar-icon-box">
+                        <FaUserCircle size={22} />
                     </div>
                 </div>
 
